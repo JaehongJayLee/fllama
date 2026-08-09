@@ -348,6 +348,12 @@ Map<String, String> _computeDefines(OS targetOS) {
   if (targetOS == OS.android) {
     defines['GGML_LLAMAFILE'] = 'OFF';
     defines['GGML_OPENMP'] = 'OFF';
+    // Generic arm64-v8a misses dotprod kernels, roughly halving Q4 prompt
+    // processing speed. armv8.2-a+dotprod covers virtually every 64-bit
+    // Android device still in service (2019+, Cortex-A75/SD845 onwards).
+    // Measured on Snapdragon 8 Gen 2 (Mi:dm 2.3B Q4_K_M, pp1152/t4):
+    // 10.2 -> 19.5 t/s. (+i8mm would give 26 t/s but needs 2022+ SoCs.)
+    defines['GGML_CPU_ARM_ARCH'] = 'armv8.2-a+dotprod';
   }
 
   return defines;
