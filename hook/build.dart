@@ -123,7 +123,8 @@ void main(List<String> args) async {
     final targetOS = input.config.code.targetOS;
 
     // ── CMake defines ──────────────────────────────────────────────────
-    final defines = _computeDefines(targetOS);
+    final defines =
+        _computeDefines(targetOS, input.config.code.targetArchitecture);
 
     // ── Enumerate source files (used for both key + dep declarations) ──
     final swStart = Stopwatch()..start();
@@ -297,7 +298,7 @@ String _formatDuration(Duration duration) {
 //   defines
 // ─────────────────────────────────────────────────────────────────────────
 
-Map<String, String> _computeDefines(OS targetOS) {
+Map<String, String> _computeDefines(OS targetOS, Architecture targetArch) {
   final defines = <String, String>{
     'CMAKE_BUILD_TYPE': 'Release',
     // Static-link all llama sub-libraries (ggml, llama, common, etc.) into
@@ -353,7 +354,11 @@ Map<String, String> _computeDefines(OS targetOS) {
     // Android device still in service (2019+, Cortex-A75/SD845 onwards).
     // Measured on Snapdragon 8 Gen 2 (Mi:dm 2.3B Q4_K_M, pp1152/t4):
     // 10.2 -> 19.5 t/s. (+i8mm would give 26 t/s but needs 2022+ SoCs.)
-    defines['GGML_CPU_ARM_ARCH'] = 'armv8.2-a+dotprod';
+    // arm64 only: on armv7 this arch makes clang expose intrinsics that
+    // collide with ggml's 32-bit fallback shims (vcvtnq_s32_f32 etc.).
+    if (targetArch == Architecture.arm64) {
+      defines['GGML_CPU_ARM_ARCH'] = 'armv8.2-a+dotprod';
+    }
   }
 
   return defines;
